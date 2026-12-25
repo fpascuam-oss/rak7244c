@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nodo LoRaWAN - Telemetría</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .meta {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 1.1rem;
+      border: 1px solid #334155;
+    }
+    .label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+    }
+    .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .error {
+      color: #fca5a5;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 id="deviceName">Nodo LoRaWAN</h1>
+    <div class="meta">Última actualización: <span id="updatedAt">Cargando...</span></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Temperatura</div>
+        <div class="value" id="temperature">--</div>
+      </div>
+      <div class="card">
+        <div class="label">Humedad</div>
+        <div class="value" id="humidity">--</div>
+      </div>
+      <div class="card">
+        <div class="label">Batería</div>
+        <div class="value" id="battery">--</div>
+      </div>
+      <div class="card">
+        <div class="label">RSSI / SNR</div>
+        <div class="value" id="signal">--</div>
+      </div>
+    </div>
+
+    <div id="error" class="error"></div>
+  </div>
+
+  <script>
+    async function cargarDatos() {
+      const errorEl = document.getElementById('error');
+      try {
+        const res = await fetch('./data/datos.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const d = await res.json();
+
+        document.getElementById('deviceName').textContent = d.deviceName || 'Nodo LoRaWAN';
+        document.getElementById('temperature').textContent = d.temperature !== null && d.temperature !== undefined ? d.temperature + ' °C' : '--';
+        document.getElementById('humidity').textContent = d.humidity !== null && d.humidity !== undefined ? d.humidity + ' %' : '--';
+        document.getElementById('battery').textContent = d.battery !== null && d.battery !== undefined ? d.battery + ' %' : '--';
+        document.getElementById('signal').textContent =
+          (d.rssi !== null && d.rssi !== undefined ? d.rssi + ' dBm' : '--') + ' / ' +
+          (d.snr !== null && d.snr !== undefined ? d.snr + ' dB' : '--');
+
+        document.getElementById('updatedAt').textContent = d.updatedAt
+          ? new Date(d.updatedAt).toLocaleString('es-ES')
+          : '--';
+        errorEl.textContent = '';
+      } catch (err) {
+        errorEl.textContent = 'No se pudo leer ./data/datos.json (' + err.message + '). Comprueba que Node-RED ya haya hecho la primera subida.';
+      }
+    }
+
+    cargarDatos();
+    setInterval(cargarDatos, 60000);
+  </script>
+</body>
+</html>
