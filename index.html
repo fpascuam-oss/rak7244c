@@ -3,85 +3,465 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nodo LoRaWAN - Telemetría</title>
+  <title>Telemetría LoRaWAN · RAK7244C</title>
   <style>
+    :root {
+      --bg: #070d19;
+      --bg-grad: radial-gradient(1200px 600px at 15% -10%, rgba(14, 165, 233, 0.18), transparent 60%),
+                 radial-gradient(900px 500px at 90% 0%, rgba(16, 185, 129, 0.12), transparent 55%);
+      --panel: rgba(15, 23, 42, 0.82);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
       margin: 0;
-      padding: 2rem 1rem;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      padding: 2rem 1rem 3rem;
       display: flex;
       justify-content: center;
     }
-    .container {
+
+    .app {
       width: 100%;
-      max-width: 680px;
+      max-width: 920px;
     }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.4rem 1.5rem;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
     h1 {
-      font-size: 1.5rem;
-      margin-bottom: 0.25rem;
+      margin: 0;
+      font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+      letter-spacing: -0.02em;
     }
-    .meta {
-      color: #94a3b8;
-      font-size: 0.9rem;
-      margin-bottom: 1.5rem;
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.75);
     }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .badge.ok .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .badge.warn .dot { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .badge.bad .dot { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+
+    .submeta {
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #cbd5e1;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(14, 165, 233, 0.14);
+      color: #e0f2fe;
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover { background: rgba(14, 165, 233, 0.26); }
+    button:active { transform: scale(0.98); }
+
+    .countdown {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-width: 78px;
+      text-align: right;
+    }
+
     .grid {
+      margin-top: 1.15rem;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 1rem;
     }
+
     .card {
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 1.1rem;
-      border: 1px solid #334155;
+      position: relative;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      backdrop-filter: blur(8px);
     }
-    .label {
-      font-size: 0.85rem;
-      color: #94a3b8;
-      margin-bottom: 0.4rem;
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+      opacity: 0.85;
     }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .card-top svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--card-accent, var(--accent));
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     .value {
-      font-size: 1.6rem;
-      font-weight: 700;
+      margin-top: 0.65rem;
+      font-size: 1.9rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
     }
-    .error {
-      color: #fca5a5;
+
+    .detail {
+      margin-top: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 1.1em;
+    }
+
+    .bar {
+      margin-top: 0.7rem;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--card-accent, var(--accent));
+      transition: width 0.4s ease;
+    }
+
+    .section {
+      margin-top: 1.15rem;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 1.15rem 1.3rem;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .section h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 650;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .legend i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    svg.chart {
+      width: 100%;
+      height: 190px;
+      display: block;
+      background: rgba(2, 6, 23, 0.45);
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .extras {
       margin-top: 1rem;
-      font-size: 0.9rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .extra-item {
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .extra-item .k { font-size: 0.76rem; color: var(--muted); }
+    .extra-item .v { margin-top: 0.2rem; font-size: 1rem; font-weight: 650; }
+
+    .error {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(127, 29, 29, 0.28);
+      color: #fecaca;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1 id="deviceName">Nodo LoRaWAN</h1>
-    <div class="meta">Última actualización: <span id="updatedAt">Cargando...</span></div>
+  <div class="app">
+    <header class="header">
+      <div>
+        <div class="title-row">
+          <h1 id="deviceName">Nodo LoRaWAN</h1>
+          <span id="statusBadge" class="badge"><i class="dot"></i><span id="statusText">Cargando</span></span>
+        </div>
+        <div class="submeta">
+          <span>Actualizado: <strong id="updatedAt">--</strong></span>
+          <span>DevEUI: <span id="devEui" class="mono">--</span></span>
+          <span>Frame: <span id="fCnt" class="mono">--</span></span>
+        </div>
+      </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="label">Temperatura</div>
+      <div class="actions">
+        <span id="countdown" class="countdown">60 s</span>
+        <button id="refreshBtn" type="button">Actualizar</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="card" style="--card-accent: #f97316;">
+        <div class="card-top">
+          <span>Temperatura suelo</span>
+          <svg viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/></svg>
+        </div>
         <div class="value" id="temperature">--</div>
-      </div>
-      <div class="card">
-        <div class="label">Humedad</div>
+        <div class="detail" id="tempDetail">Sensor principal</div>
+        <div class="bar"><i id="tempBar"></i></div>
+      </article>
+
+      <article class="card" style="--card-accent: #38bdf8;">
+        <div class="card-top">
+          <span>Humedad</span>
+          <svg viewBox="0 0 24 24"><path d="M12 3s6 6.7 6 11a6 6 0 1 1-12 0c0-4.3 6-11 6-11Z"/></svg>
+        </div>
         <div class="value" id="humidity">--</div>
+        <div class="detail" id="humDetail">Humedad relativa / suelo</div>
+        <div class="bar"><i id="humBar"></i></div>
+      </article>
+
+      <article class="card" style="--card-accent: #22c55e;">
+        <div class="card-top">
+          <span>Batería</span>
+          <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4"/></svg>
+        </div>
+        <div class="value" id="batteryVolt">--</div>
+        <div class="detail" id="batteryPct">Estimación: --</div>
+        <div class="bar"><i id="battBar"></i></div>
+      </article>
+
+      <article class="card" style="--card-accent: #a78bfa;">
+        <div class="card-top">
+          <span>Enlace RF</span>
+          <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+        </div>
+        <div class="value" id="rssi">--</div>
+        <div class="detail" id="snrDetail">SNR: --</div>
+        <div class="bar"><i id="rfBar"></i></div>
+      </article>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Historial reciente (guardado en este navegador)</h2>
+        <div class="legend">
+          <span><i style="background:#f97316;"></i>Temp (°C)</span>
+          <span><i style="background:#38bdf8;"></i>Humedad (%)</span>
+        </div>
       </div>
-      <div class="card">
-        <div class="label">Batería</div>
-        <div class="value" id="battery">--</div>
+      <svg id="chart" class="chart" viewBox="0 0 800 190" preserveAspectRatio="none"></svg>
+
+      <div class="extras">
+        <div class="extra-item">
+          <div class="k">Conductividad (EC)</div>
+          <div class="v" id="ecVal">--</div>
+        </div>
+        <div class="extra-item">
+          <div class="k">Sonda DS18B20</div>
+          <div class="v" id="dsVal">--</div>
+        </div>
+        <div class="extra-item">
+          <div class="k">Origen JSON</div>
+          <div class="v mono" style="font-size:0.85rem;">./data/datos.json</div>
+        </div>
       </div>
-      <div class="card">
-        <div class="label">RSSI / SNR</div>
-        <div class="value" id="signal">--</div>
-      </div>
-    </div>
+    </section>
 
     <div id="error" class="error"></div>
+
+    <footer>GitHub Pages · Telemetría LoRaWAN vía Node-RED</footer>
   </div>
 
   <script>
+    const REFRESH_SEC = 60;
+    const HISTORY_KEY = 'lorawan_hist_v1';
+    let remaining = REFRESH_SEC;
+
+    const fmt = (v, suffix = '', decimals = null) => {
+      if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return '--';
+      const n = Number(v);
+      const txt = decimals !== null ? n.toFixed(decimals) : String(n);
+      return suffix ? `${txt} ${suffix}` : txt;
+    };
+
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    function setStatus(updatedAt) {
+      const badge = document.getElementById('statusBadge');
+      const text = document.getElementById('statusText');
+      badge.classList.remove('ok', 'warn', 'bad');
+
+      if (!updatedAt) {
+        badge.classList.add('bad');
+        text.textContent = 'Sin fecha';
+        return;
+      }
+      const ageMin = (Date.now() - new Date(updatedAt).getTime()) / 60000;
+      if (ageMin <= 30) {
+        badge.classList.add('ok');
+        text.textContent = 'En línea';
+      } else if (ageMin <= 180) {
+        badge.classList.add('warn');
+        text.textContent = `Hace ${Math.round(ageMin)} min`;
+      } else {
+        badge.classList.add('bad');
+        text.textContent = 'Desactualizado';
+      }
+    }
+
+    function pushHistory(entry) {
+      if (!entry.updatedAt) return;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch {}
+      if (!list.length || list[list.length - 1].updatedAt !== entry.updatedAt) {
+        list.push(entry);
+        list = list.slice(-40);
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch {}
+      }
+      drawChart(list);
+    }
+
+    function drawChart(list) {
+      const svg = document.getElementById('chart');
+      if (list.length < 2) {
+        svg.innerHTML = `<text x="400" y="100" text-anchor="middle" fill="#94a3b8" font-size="14">Esperando al menos 2 lecturas distintas para dibujar la curva...</text>`;
+        return;
+      }
+      const w = 800, h = 190, padX = 28, padY = 20;
+      const temps = list.map(x => Number(x.temperature)).filter(Number.isFinite);
+      const hums = list.map(x => Number(x.humidity)).filter(Number.isFinite);
+
+      const tMin = temps.length ? Math.min(...temps) - 1 : 0;
+      const tMax = temps.length ? Math.max(...temps) + 1 : 40;
+
+      const pathFor = (values, minV, maxV) => {
+        const span = (maxV - minV) || 1;
+        return list.map((item, i) => {
+          const val = Number(values[i]);
+          if (!Number.isFinite(val)) return null;
+          const x = padX + (i / (list.length - 1)) * (w - padX * 2);
+          const y = h - padY - ((val - minV) / span) * (h - padY * 2);
+          return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+        }).filter(Boolean).join(' ');
+      };
+
+      const tPath = pathFor(list.map(x => x.temperature), tMin, tMax);
+      const hPath = pathFor(list.map(x => x.humidity), 0, 100);
+
+      svg.innerHTML = `
+        <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="rgba(148,163,184,0.2)"/>
+        ${hPath ? `<path d="${hPath}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+        ${tPath ? `<path d="${tPath}" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+      `;
+    }
+
     async function cargarDatos() {
       const errorEl = document.getElementById('error');
       try {
@@ -90,24 +470,73 @@
         const d = await res.json();
 
         document.getElementById('deviceName').textContent = d.deviceName || 'Nodo LoRaWAN';
-        document.getElementById('temperature').textContent = d.temperature !== null && d.temperature !== undefined ? d.temperature + ' °C' : '--';
-        document.getElementById('humidity').textContent = d.humidity !== null && d.humidity !== undefined ? d.humidity + ' %' : '--';
-        document.getElementById('battery').textContent = d.battery !== null && d.battery !== undefined ? d.battery + ' %' : '--';
-        document.getElementById('signal').textContent =
-          (d.rssi !== null && d.rssi !== undefined ? d.rssi + ' dBm' : '--') + ' / ' +
-          (d.snr !== null && d.snr !== undefined ? d.snr + ' dB' : '--');
-
+        document.getElementById('devEui').textContent = d.devEUI || '--';
+        document.getElementById('fCnt').textContent = d.fCnt ?? '--';
         document.getElementById('updatedAt').textContent = d.updatedAt
           ? new Date(d.updatedAt).toLocaleString('es-ES')
           : '--';
+
+        const temp = d.temperature ?? d.temp_suelo_c;
+        const hum = d.humidity ?? d.humedad_pct;
+        const volt = d.battery_v ?? d.bateria_v;
+        const pct = d.battery;
+
+        document.getElementById('temperature').textContent = fmt(temp, '°C', 2);
+        document.getElementById('tempBar').style.width = Number.isFinite(Number(temp))
+          ? clamp(((Number(temp) + 10) / 55) * 100, 0, 100) + '%'
+          : '0%';
+
+        document.getElementById('humidity').textContent = fmt(hum, '%');
+        document.getElementById('humBar').style.width = Number.isFinite(Number(hum))
+          ? clamp(Number(hum), 0, 100) + '%'
+          : '0%';
+
+        document.getElementById('batteryVolt').textContent = volt !== null && volt !== undefined
+          ? fmt(volt, 'V', 3)
+          : fmt(pct, '%');
+        document.getElementById('batteryPct').textContent = pct !== null && pct !== undefined
+          ? `Estimación: ${pct} %`
+          : 'Sin estimación %';
+        document.getElementById('battBar').style.width = Number.isFinite(Number(pct))
+          ? clamp(Number(pct), 0, 100) + '%'
+          : '0%';
+
+        document.getElementById('rssi').textContent = fmt(d.rssi, 'dBm');
+        document.getElementById('snrDetail').textContent = `SNR: ${fmt(d.snr, 'dB')}`;
+        document.getElementById('rfBar').style.width = Number.isFinite(Number(d.rssi))
+          ? clamp(((Number(d.rssi) + 130) / 80) * 100, 0, 100) + '%'
+          : '0%';
+
+        document.getElementById('ecVal').textContent = fmt(d.ec_us_cm, 'µS/cm');
+        document.getElementById('dsVal').textContent = fmt(d.ds18b20_c, '°C');
+
+        setStatus(d.updatedAt);
+        pushHistory({ updatedAt: d.updatedAt, temperature: temp, humidity: hum });
+
+        errorEl.style.display = 'none';
         errorEl.textContent = '';
       } catch (err) {
-        errorEl.textContent = 'No se pudo leer ./data/datos.json (' + err.message + '). Comprueba que Node-RED ya haya hecho la primera subida.';
+        const badge = document.getElementById('statusBadge');
+        badge.className = 'badge bad';
+        document.getElementById('statusText').textContent = 'Error';
+        errorEl.style.display = 'block';
+        errorEl.textContent = `No se pudo leer ./data/datos.json (${err.message}). Comprueba que Node-RED ya haya publicado el archivo.`;
+      } finally {
+        remaining = REFRESH_SEC;
       }
     }
 
+    document.getElementById('refreshBtn').addEventListener('click', cargarDatos);
     cargarDatos();
-    setInterval(cargarDatos, 60000);
+
+    setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        cargarDatos();
+      } else {
+        document.getElementById('countdown').textContent = `${remaining} s`;
+      }
+    }, 1000);
   </script>
 </body>
 </html>
