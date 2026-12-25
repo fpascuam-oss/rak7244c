@@ -1,9 +1,14 @@
 {
-  "deviceName": "nodo-demo",
-  "temperature": 18.4,
-  "humidity": 62,
-  "battery": 94,
-  "rssi": -98,
-  "snr": 7.5,
-  "updatedAt": "2026-12-25T10:03:17.923Z"
+  "deviceName": "01temphumec",
+  "devEUI": "a8404177bb6029d4",
+  "temperature": 20.04,
+  "humidity": 0,
+  "ec_us_cm": 0,
+  "ds18b20_c": null,
+  "battery_v": 3.624,
+  "battery": 96,
+  "rssi": null,
+  "snr": null,
+  "fCnt": 0,
+  "updatedAt": "2026-12-25T10:08:31.193Z"
 }
