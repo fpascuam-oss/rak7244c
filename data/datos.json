@@ -1,14 +1,14 @@
 {
   "deviceName": "01temphumec",
   "devEUI": "a8404177bb6029d4",
-  "temperature": 20.04,
-  "humidity": 0,
-  "ec_us_cm": 0,
+  "temperature": 28,
+  "humidity": 28.08,
+  "ec_us_cm": 1,
   "ds18b20_c": null,
-  "battery_v": 3.624,
-  "battery": 96,
+  "battery_v": 3.618,
+  "battery": 95,
   "rssi": null,
   "snr": null,
   "fCnt": 0,
-  "updatedAt": "2026-12-25T10:08:31.193Z"
+  "updatedAt": "2026-12-25T10:17:59.975Z"
 }
