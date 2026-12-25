@@ -1,0 +1,9 @@
+{
+  "deviceName": "nodo-demo",
+  "temperature": 18.4,
+  "humidity": 62,
+  "battery": 94,
+  "rssi": -98,
+  "snr": 7.5,
+  "updatedAt": "2026-12-25T10:03:15.361Z"
+}
